@@ -1,0 +1,9 @@
+prefix=@PREFIX@
+libdir=${prefix}/lib
+includedir=${prefix}/include/dtob
+
+Name: dtob
+Description: DTOB binary format library
+Version: 3.0.0
+Cflags: -I${includedir}
+Libs: -L${libdir} -ldtob -lm

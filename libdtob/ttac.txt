@@ -1,0 +1,7 @@
+does it take the high 11 bits on the word when passing 
+code vs opcode? 
+do we need all 4 structs
+why is nullable left unimplemented
+is there a way to expand type generics in c
+let's hide the free and alloc for the dtob_types_cleanup
+why is there a ghost build_dif_custom_types in dif.c

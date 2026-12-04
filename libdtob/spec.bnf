@@ -1,0 +1,85 @@
+/* DTOB: Delineated Trinary-Over-Binary */
+
+data_trit    ::= "00" | "01" | "10"
+pad          ::= "11"
+data_payload ::= { data_trit } { pad }    /* padded to byte boundary */
+ctrl_word    ::= "11" "0" code(13 bits)     /* always two bytes; bit 5 reserved */
+
+/*=========================*/
+/* OPCODES
+/*=========================*/
+
+/* built-in codes and IEEE 754 floating points (0-7) */
+open_types   ::= ctrl_word("0000000 00000000") /* 0  */  
+open_arr     ::= ctrl_word("0000000 00000001") /* 1  */ /* structs and lists */
+open_kv      ::= ctrl_word("0000000 00000010") /* 2  */ /* enum    */    
+close        ::= ctrl_word("0000000 00000011") /* 3  */
+uqt          ::= ctrl_word("0000000 00000100") /* 4  */  /* unimplemented */
+raw          ::= ctrl_word("0000000 00000101") /* 5  */
+float        ::= ctrl_word("0000000 00000110") /* 6  */
+double       ::= ctrl_word("0000000 00000111") /* 7  */
+
+/* big-endian integer types (8-15). bit 2 flag: 0=signed, 1=unsigned */
+int8_t       ::= ctrl_word("0000000 00001000") /* 8  */
+int16_t      ::= ctrl_word("0000000 00001001") /* 9  */
+int32_t      ::= ctrl_word("0000000 00001010") /* 10 */
+int64_t      ::= ctrl_word("0000000 00001011") /* 11 */
+uint8_t      ::= ctrl_word("0000000 00001100") /* 12 */
+uint16_t     ::= ctrl_word("0000000 00001101") /* 13 */
+uint32_t     ::= ctrl_word("0000000 00001110") /* 14 */
+uint64_t     ::= ctrl_word("0000000 00001111") /* 15 */
+
+/* custom codes (16-8189) — must be declared in types header */
+custom_code  ::= ctrl_word("000000 00010000") /* 16   */
+             |   ...
+             |   ctrl_word("011111 11111101") /* 8189 */
+
+/* a word overwritten in place; skipped like blast. every element spans whole
+ * words (padding fills payloads to a word), so an element is rubbed out by
+ * overwriting each of its words with rubout. cf. ASCII DEL / RUB OUT.
+ * not rubout in documents with the pre-rubout magic "01052026". */
+rubout       ::= ctrl_word("011111 11111110") /* 8190 */
+
+/* for analogue mediums */
+blast        ::= ctrl_word("011111 11111111") /* 8191 */
+
+/*=========================*/
+/* TYPEDEF RULES
+/*=========================*/
+
+
+/* type opcodes — primitives or other custom types that can appear in an enum */
+type_opcode  ::= c_int | c_float | raw | custom_code
+
+/* types header — each type def is enclosed in open ... close */
+enum_def     ::= open_kv custom_code data_payload [ type_opcode { type_opcode } ] close
+struct_def   ::= open_arr custom_code data_payload type_opcode { type_opcode } close
+custom_def   ::= enum_def | struct_def
+types_header ::= open_types { custom_def } close
+
+/* values */
+c_int        ::= int8_t | int16_t | int32_t | int64_t
+             |   uint8_t | uint16_t | uint32_t | uint64_t
+c_float      ::= float | double /* IEEE 754 binary32 and binary64, big-endian */
+
+/* custom value encoding rules:
+ *   nullable (0 opcodes):     custom_code
+ *   one-type enum:            custom_code [data_payload]
+ *   multi-type enum:          custom_code type_opcode [data_payload]
+ *   struct:                   custom_code open_arr { type_opcode data_payload } close
+ */
+typed_data   ::= (raw | c_int | c_float) data_payload
+             |   custom_code [ type_opcode ] [ data_payload ]
+             |   custom_code open_arr { type_opcode [ data_payload ] } close
+value        ::= typed_data | array | kv_set
+array        ::= open_arr { value } close
+kv_set       ::= open_kv { raw data_payload value } close
+
+/* top-level document — every document starts with the magic number "28042026" in ASCII */
+/* top-level document — every document starts with the magic number "01052026" in ASCII */
+/* top-level document — files and wire messages start with a 16-byte header:
+ * "DTOB50F6" in ASCII ("DTOB" + days since 1970-01-01 in uppercase hex), then
+ * 8 stamp bytes that belong to the writer. Older magics are still read, with
+ * no stamp: "DTOB290926" and "290926", and "01052026", which is read without
+ * rubout and may not declare 8190 */
+dtob         ::= magic [ types_header ] (open_arr | open_kv) { value } close

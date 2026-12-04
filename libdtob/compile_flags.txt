@@ -1,0 +1,3 @@
+-std=c11
+-I/Users/diego/mystuff/Coding/libdtob/lib
+-I/Users/diego/mystuff/Coding/libdtob/src

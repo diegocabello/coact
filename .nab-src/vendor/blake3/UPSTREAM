@@ -1,0 +1,18 @@
+Official BLAKE3 C implementation, version 1.8.5.
+Upstream: https://github.com/BLAKE3-team/BLAKE3
+Pinned commit: 93a431c78a52d7ccf0f366f106467f5070e6075e
+Source: https://github.com/BLAKE3-team/BLAKE3/tree/93a431c78a52d7ccf0f366f106467f5070e6075e/c
+
+Files are unmodified upstream sources copied from the crates.io blake3 1.8.5
+source distribution; its .cargo_vcs_info.json records the commit above. The
+pinned upstream header and C README were consulted directly from GitHub.
+
+Included: public API, core, dispatch, portable fallback, AArch64 NEON, and
+x86-64 Unix assembly for SSE2, SSE4.1, AVX2 and AVX-512. The Unix assembly
+supports Linux and macOS. Runtime x86 feature selection is upstream code;
+AArch64 uses its mandatory NEON support; other targets use portable C.
+Build with BLAKE3_PORTABLE=1 to disable SIMD on any target.
+
+Licensing: upstream offers CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH
+LLVM-exception. All three license texts are included verbatim as LICENSE_CC0,
+LICENSE_A2, and LICENSE_A2LLVM.
